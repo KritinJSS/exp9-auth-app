@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auth App</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+  <div class="container py-5" style="max-width: 450px;">
+    <h1 class="text-center mb-4">Auth App</h1>
+    <div id="msg"></div>
+
+    <div id="authBox" class="card">
+      <div class="card-body">
+        <div class="btn-group w-100 mb-3">
+          <button class="btn btn-primary" id="loginTab" onclick="showForm('login')">Login</button>
+          <button class="btn btn-outline-primary" id="registerTab" onclick="showForm('register')">Register</button>
+        </div>
+
+        <form id="loginForm" onsubmit="login(event)">
+          <div class="mb-3">
+            <label for="loginEmail" class="form-label">Email</label>
+            <input type="email" id="loginEmail" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label for="loginPassword" class="form-label">Password</label>
+            <input type="password" id="loginPassword" class="form-control" required>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Login</button>
+        </form>
+
+        <form id="registerForm" onsubmit="register(event)" class="d-none">
+          <div class="mb-3">
+            <label for="regName" class="form-label">Name</label>
+            <input type="text" id="regName" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label for="regEmail" class="form-label">Email</label>
+            <input type="email" id="regEmail" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label for="regPassword" class="form-label">Password (min 6 characters)</label>
+            <input type="password" id="regPassword" class="form-control" required>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Register</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="dashboard" class="card d-none">
+      <div class="card-body text-center">
+        <h2 id="welcome" class="h4"></h2>
+        <p id="userEmail" class="text-body-secondary"></p>
+        <p>This page is protected. You can see it because you are logged in.</p>
+        <button class="btn btn-danger" onclick="logout()">Logout</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function showMsg(text, type) {
+      document.getElementById("msg").innerHTML = '<div class="alert alert-' + type + '">' + text + '</div>';
+    }
+
+    function showForm(which) {
+      const isLogin = which === "login";
+      document.getElementById("loginForm").classList.toggle("d-none", !isLogin);
+      document.getElementById("registerForm").classList.toggle("d-none", isLogin);
+      document.getElementById("loginTab").className = isLogin ? "btn btn-primary" : "btn btn-outline-primary";
+      document.getElementById("registerTab").className = isLogin ? "btn btn-outline-primary" : "btn btn-primary";
+      document.getElementById("msg").innerHTML = "";
+    }
+
+    async function post(url, body) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body || {}),
+      });
+      const data = await res.json();
+      return { ok: res.ok, data: data };
+    }
+
+    async function register(e) {
+      e.preventDefault();
+      const result = await post("/api/register", {
+        name: document.getElementById("regName").value,
+        email: document.getElementById("regEmail").value,
+        password: document.getElementById("regPassword").value,
+      });
+      if (result.ok) showForm("login");
+      showMsg(result.data.message, result.ok ? "success" : "danger");
+    }
+
+    async function login(e) {
+      e.preventDefault();
+      const result = await post("/api/login", {
+        email: document.getElementById("loginEmail").value,
+        password: document.getElementById("loginPassword").value,
+      });
+      if (result.ok) {
+        loadUser();
+      } else {
+        showMsg(result.data.message, "danger");
+      }
+    }
+
+    async function logout() {
+      const result = await post("/api/logout");
+      document.getElementById("dashboard").classList.add("d-none");
+      document.getElementById("authBox").classList.remove("d-none");
+      showMsg(result.data.message, "success");
+    }
+
+    async function loadUser() {
+      const res = await fetch("/api/me");
+      if (res.ok) {
+        const user = await res.json();
+        document.getElementById("welcome").textContent = "Welcome, " + user.name + "!";
+        document.getElementById("userEmail").textContent = user.email;
+        document.getElementById("authBox").classList.add("d-none");
+        document.getElementById("dashboard").classList.remove("d-none");
+        document.getElementById("msg").innerHTML = "";
+      }
+    }
+
+    loadUser();
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
